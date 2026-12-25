@@ -1,0 +1,34 @@
+name: Voice
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/*.json"]
+  workflow_dispatch:
+    inputs:
+      film: { description: "name of the file in scripts/", required: true }
+      take: { description: "0 = first take, 1 = second", default: "0" }
+permissions:
+  contents: write
+concurrency: voice
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q sox libsndfile1
+      - run: pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q qwen-tts soundfile
+      - name: Say it
+        env:
+          FILM: ${{ inputs.film }}
+          TAKE: ${{ inputs.take || '0' }}
+        run: |
+          if [ -n "$FILM" ]; then L="scripts/$FILM.json"; else L=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'scripts/*.json' 2>/dev/null || ls scripts/*.json); fi
+          for f in $L; do python say.py "$f" "$TAKE"; done
+      - name: Save the sound on the branch "out"
+        run: |
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"
+          git checkout -q --orphan out; git rm -rfq --cached .; git add -f out; git commit -qm "voices"; git push -qf origin HEAD:out
