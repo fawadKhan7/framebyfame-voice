@@ -9,7 +9,7 @@ on:
       take: { description: "0 = first take, 1 = second", default: "0" }
 permissions:
   contents: write
-concurrency: voice
+concurrency: voice-${{ github.sha }}
 jobs:
   say:
     runs-on: ubuntu-latest
@@ -31,4 +31,4 @@ jobs:
       - name: Save the sound on the branch "out"
         run: |
           git config user.name "Claude"; git config user.email "noreply@anthropic.com"
-          git checkout -q --orphan out; git rm -rfq --cached .; git add -f out; git commit -qm "voices"; git push -qf origin HEAD:out
+          git checkout -q --orphan out; git rm -rfq --cached .; git add -f out; git commit -qm "voices"; git push -qf origin "HEAD:out-$(ls out | head -1)"
